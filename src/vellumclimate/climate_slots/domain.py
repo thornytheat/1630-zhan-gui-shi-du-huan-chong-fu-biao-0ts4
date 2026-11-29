@@ -1,7 +1,10 @@
 from math import ceil
 
-from ..settings import ACTION_LABEL, FIELD_BOUNDS
+from ..settings import ACTION_LABEL, FIELD_BOUNDS, TARGET
 from .contracts import Request
+
+# 连续与计数类目标依靠预测区间判断可兑现收益；事件类目标本身不产出区间。
+INTERVAL_TARGETS = frozenset({"continuous", "count", "censored"})
 
 
 def project_request(card, gate, calendar_day=None) -> Request:
@@ -19,6 +22,10 @@ def project_request(card, gate, calendar_day=None) -> Request:
     blocked = fragile >= 1 and visiting < 50
     priority = max(0, score - 4) * (1 + 0.55 * fragile) * (1 + buffer_days / 140)
     units = 1 + int(fragile > 0) + int(buffer_days > 62)
+    # 没有预测区间就无从判断可兑现收益，这类展柜转人工，不占用工位。
+    interval = (card.lower, card.upper) if gate.allowed else (None, None)
+    has_interval = interval[0] is not None and interval[1] is not None
+    needs_interval = TARGET in INTERVAL_TARGETS
     status = "candidate"
     reason = "RULE_ELIGIBLE"
     details = ()
@@ -28,6 +35,8 @@ def project_request(card, gate, calendar_day=None) -> Request:
         status, reason, details = "held", "BUSINESS_LOCK", ("馆藏出柜须保护员到场",)
     elif not gate.allowed:
         status, reason, details = "manual", "TRUST_REVIEW", gate.reasons
+    elif needs_interval and not has_interval:
+        status, reason, details = "manual", "TRUST_REVIEW", ("模型未给出预测区间",)
     elif priority <= 0:
         status, reason, details = "monitor", "BELOW_ACTION", ("预计收益未达到处置阈值",)
     if status == "candidate" and units * 15 > visiting:
@@ -46,8 +55,8 @@ def project_request(card, gate, calendar_day=None) -> Request:
         record.group,
         units,
         round(score, 7),
-        card.lower if gate.allowed else None,
-        card.upper if gate.allowed else None,
+        round(card.lower, 7) if gate.allowed and card.lower is not None else None,
+        round(card.upper, 7) if gate.allowed and card.upper is not None else None,
         round(priority, 7),
         gate.source,
         status,

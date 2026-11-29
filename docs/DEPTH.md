@@ -21,6 +21,10 @@
 | --- | --- | --- | --- |
 | TRAP-14 | 同版本异值隔离，较旧修订不能复活 | `src/vellumclimate/display_readings/service.py` | `tests/test_display_readings.py::test_conflicting_revision_is_quarantined` |
 | TRAP-19 | 业务锁优先，未获准的单据不消耗资源 | `src/vellumclimate/climate_slots/service.py` | `tests/test_climate_slots.py::test_prohibited_entries_never_spend` |
+| TRAP-55 | 缺预测区间转人工，让出工位给其他展柜 | `src/vellumclimate/climate_slots/domain.py` | `tests/test_climate_slots.py::test_missing_prediction_interval_routes_to_manual_and_frees_slot` |
+| TRAP-56 | 收益区间重叠时组合优先保住更可兑现的预约 | `src/vellumclimate/climate_slots/allocation.py` | `tests/test_climate_slots.py::test_overlapping_intervals_prefer_realizable_short_bookings` |
+| TRAP-57 | 同工位同日预约不重叠，组合求解胜过逐单贪心 | `src/vellumclimate/climate_slots/allocation.py` | `tests/test_climate_slots.py::test_portfolio_beats_greedy_on_conflicting_windows` |
+| TRAP-58 | 换序重算与显示舍入都不改变排程 | `src/vellumclimate/climate_slots/allocation.py` | `tests/test_climate_slots.py::test_permutation_keeps_the_same_portfolio` |
 | TRAP-26 | 使用过期版本登记被拒，保留前次结果 | `src/vellumclimate/conservation_book/service.py` | `tests/test_conservation_book.py::test_stale_generation_keeps_prior` |
 | TRAP-32 | 零方差业务特征仍有有界尺度 | `src/vellumclimate/buffer_signature/service.py` | `tests/test_buffer_signature.py::test_zero_variance_uses_unit_scale` |
 | TRAP-42 | 训练冻结后到达的单据或回执不会回填 | `src/vellumclimate/buffer_signature/service.py` | `tests/test_buffer_signature.py::test_future_and_late_measurements_do_not_fit` |

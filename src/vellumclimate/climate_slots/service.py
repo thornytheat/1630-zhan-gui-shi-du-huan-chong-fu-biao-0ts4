@@ -1,7 +1,7 @@
 from collections import Counter
 from dataclasses import replace
 
-from .allocation import reservations
+from .allocation import ranking, reservations
 from .contracts import Allocation
 from .domain import project_request, resource_limit
 from .operations import operational_check, summarize_workload
@@ -37,16 +37,7 @@ def allocate_requests(requests, capacity: int) -> Allocation:
     capacity = quota(capacity)
     if len({row.case_id for row in requests}) != len(requests):
         raise ValueError("分派队列存在重复单据")
-    ordered = sorted(
-        requests,
-        key=lambda row: (
-            -row.priority,
-            -row.estimate,
-            row.calendar_day,
-            row.tick,
-            row.case_id,
-        ),
-    )
+    ordered = sorted(requests, key=ranking)
     candidates = [row for row in ordered if row.status == "candidate"]
     issued, decisions = reservations(candidates, capacity, resource_limit(capacity))
     rows = []
